@@ -14,12 +14,13 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 
 export default function Sidebar() {
+  const { t } = useLanguage();
   const router = useRouter();
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.push("/login");
   };
-  const { lang, changeLanguage, t } = useLanguage();
+  const { lang, changeLanguage } = useLanguage();
 
   return (
     <aside className="w-64 min-h-screen bg-white shadow-xl p-5 border-r relative">

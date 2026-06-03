@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { supabase } from "@/lib/supabaseClient";
 import Sidebar from "@/components/Sidebar";
 import { getProducts, deleteProduct } from "@/services/productService";
 import Barcode from "react-barcode";
 import { useLanguage } from "@/context/LanguageContext";
+import BarcodeScanner from "react-qr-barcode-scanner";
 
 const getExpiredStatus = (date) => {
   if (!date) return "aman";
@@ -21,8 +23,60 @@ const getExpiredStatus = (date) => {
   return "aman";
 };
 
+const formatTanggal = (date) => {
+  if (!date) return "-";
+
+  return new Date(date).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+};
+
+const translateCategory = (kategori, lang) => {
+  const categories = {
+    makanan: {
+      id: "Makanan",
+      en: "Food",
+    },
+    minuman: {
+      id: "Minuman",
+      en: "Beverage",
+    },
+    alat_tulis: {
+      id: "Alat Tulis",
+      en: "Stationery",
+    },
+    elektronik: {
+      id: "Elektronik",
+      en: "Electronics",
+    },
+    sembako: {
+      id: "Sembako",
+      en: "Groceries",
+    },
+    pakaian: {
+      id: "Pakaian",
+      en: "Clothing",
+    },
+    kosmetik: {
+      id: "Kosmetik",
+      en: "Cosmetics",
+    },
+    peralatan_rumah_tangga: {
+      id: "Peralatan Rumah Tangga",
+      en: "Household Appliances",
+    },
+    kesehatan: {
+      id: "Kesehatan",
+      en: "Health",
+    },
+  };
+  return categories[kategori]?.[lang] || kategori;
+};
+
 export default function BarangPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const [filter, setFilter] = useState("all");
 
@@ -111,7 +165,10 @@ export default function BarangPage() {
                 <tr>
                   <th className="text-left p-4">{t.kode}</th>
                   <th className="text-left p-4">{t.namaBarang}</th>
+                  <th className="text-left p-4">{t.gambar}</th>
+                  <th className="text-left p-4">{t.barcode}</th>
                   <th className="text-left p-4">{t.kategori}</th>
+                  <th className="text-left p-4">{t.satuan}</th>
                   <th className="text-left p-4">{t.stok}</th>
                   <th className="text-left p-4">{t.harga}</th>
                   <th className="text-left p-4">{t.status}</th>
@@ -131,7 +188,40 @@ export default function BarangPage() {
                       {product.nama_barang}
                     </td>
 
-                    <td className="p-4 text-gray-700">{product.kategori}</td>
+                    <td className="p-4">
+                      {product.image_text ? (
+                        <img
+                          src={product.image_text}
+                          alt={product.nama_barang}
+                          className="
+    w-32
+    h-32
+    object-cover
+    rounded-lg
+    border
+  "
+                        />
+                      ) : (
+                        <span className="text-gray-400">
+                          {t.tidakAdaGambar}
+                        </span>
+                      )}
+                    </td>
+
+                    <td>
+                      <Barcode
+                        value={product.barcode}
+                        width={1}
+                        height={40}
+                        fontSize={12}
+                      />
+                    </td>
+
+                    <td className="p-4 text-gray-700">
+                      {translateCategory(product.kategori, lang)}
+                    </td>
+
+                    <td className="p-4 text-black">{product.satuan}</td>
 
                     <td className="p-4 text-black">{product.stok}</td>
 
@@ -154,45 +244,48 @@ export default function BarangPage() {
                       "expired" ? (
                         <span
                           className="
-      bg-red-100
-      text-red-600
-      px-3
-      py-1
-      rounded-full
-      text-xs
-      font-medium
-    "
+        bg-red-100
+        text-red-600
+        px-3
+        py-1
+        rounded-full
+        text-xs
+        font-medium
+      "
                         >
-                          {t.kadaluarsa}
+                          {t.kadaluarsaSejak}{" "}
+                          {formatTanggal(product.tanggal_kadaluarsa)}
                         </span>
                       ) : getExpiredStatus(product.tanggal_kadaluarsa) ===
                         "soon" ? (
                         <span
                           className="
-      bg-yellow-100
-      text-yellow-700
-      px-3
-      py-1
-      rounded-full
-      text-xs
-      font-medium
-    "
+        bg-yellow-100
+        text-yellow-700
+        px-3
+        py-1
+        rounded-full
+        text-xs
+        font-medium
+      "
                         >
-                          {t.segeraKadaluarsa}
+                          {t.segeraKadaluarsa}{" "}
+                          {formatTanggal(product.tanggal_kadaluarsa)}
                         </span>
                       ) : (
                         <span
                           className="
-      bg-green-100
-      text-green-600
-      px-3
-      py-1
-      rounded-full
-      text-xs
-      font-medium
-    "
+        bg-green-100
+        text-green-600
+        px-3
+        py-1
+        rounded-full
+        text-xs
+        font-medium
+      "
                         >
-                          {t.aman}
+                          {t.amanSampai}{" "}
+                          {formatTanggal(product.tanggal_kadaluarsa)}
                         </span>
                       )}
                     </td>
